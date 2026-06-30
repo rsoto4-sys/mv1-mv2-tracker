@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MV1 → MV2 Transfer Tracker</title>
+<style>
+:root{--bg:#0f1117;--surface:#181c27;--surface2:#1e2333;--border:#2a2f42;--text:#e8eaf0;--muted:#7a7f96;--accent:#3d8ef0;--accent2:#4af0a0;--warn:#f09040;--danger:#f05060;--purple:#aa6eff;--radius:10px;--radius-sm:6px;font-size:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;flex-wrap:wrap;gap:8px}
+.header-title h1{font-size:1rem;font-weight:700}.header-title h1 span{color:var(--accent)}
+.header-title p{font-size:.7rem;color:var(--muted);margin-top:1px}
+.header-right{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.btn{padding:6px 13px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:.78rem;font-weight:600;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{opacity:.85}
+.btn-success{background:var(--accent2);color:#0f1117}.btn-success:hover{opacity:.85}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{opacity:.85}
+.btn-warn{background:var(--warn);color:#fff}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:4px 9px;font-size:.72rem}
+.sync-pill{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:.7rem;color:var(--muted)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.sync-dot.live{background:var(--accent2);animation:pulse 2s infinite}
+.sync-dot.warn{background:var(--warn)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.user-badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:.7rem;color:var(--muted)}
+.date-banner{background:var(--surface2);border-bottom:1px solid var(--border);padding:7px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px}
+.date-banner .db-label{font-size:.65rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.date-banner .db-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.db-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:3px 11px;font-size:.7rem;cursor:pointer;color:var(--muted);transition:.12s;white-space:nowrap}
+.db-chip:hover,.db-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(61,142,240,.1)}
+.db-chip .db-count{font-weight:700;font-size:.72rem}
+.db-chip.today{border-color:rgba(74,240,160,.4);color:var(--accent2)}.db-chip.today:hover,.db-chip.today.active{background:rgba(74,240,160,.1);border-color:var(--accent2)}
+.db-chip.tmrw{border-color:rgba(240,144,64,.4);color:var(--warn)}.db-chip.tmrw:hover,.db-chip.tmrw.active{background:rgba(240,144,64,.1);border-color:var(--warn)}
+.db-divider{width:1px;height:18px;background:var(--border);margin:0 4px}
+.stats-bar{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.stat-cell{flex:1;background:var(--surface);padding:10px 12px;text-align:center;cursor:pointer;transition:.12s;min-width:80px}
+.stat-cell:hover,.stat-cell.active{background:var(--surface2)}
+.stat-cell.active{border-bottom:2px solid var(--accent)}
+.stat-num{font-size:1.3rem;font-weight:700}.stat-label{font-size:.6rem;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+.s-red .stat-num{color:var(--danger)}.s-yellow .stat-num{color:var(--warn)}.s-green .stat-num{color:var(--accent2)}.s-blue .stat-num{color:var(--accent)}
+.toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-input{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;color:var(--text);font-size:.8rem;width:200px}
+.search-input:focus{outline:none;border-color:var(--accent)}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.72rem;cursor:pointer;color:var(--muted);transition:.12s}
+.chip:hover,.chip.active{border-color:var(--accent);color:var(--accent);background:rgba(61,142,240,.1)}
+.chip.red.active{border-color:var(--danger);color:var(--danger);background:rgba(240,80,96,.1)}
+.chip.yellow.active{border-color:var(--warn);color:var(--warn);background:rgba(240,144,64,.1)}
+.chip.green.active{border-color:var(--accent2);color:var(--accent2);background:rgba(74,240,160,.1)}
+.wo-grid{padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.wo-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:.15s}
+.wo-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.wo-card.bl-issue{border-left:3px solid var(--danger)}.wo-card.bl-ok{border-left:3px solid var(--accent2)}.wo-card.bl-prog{border-left:3px solid var(--warn)}.wo-card.bl-new{border-left:3px solid var(--muted)}
+.wo-card-head{padding:11px 13px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.wo-tag{font-size:.65rem;font-weight:700;background:var(--surface2);border-radius:3px;padding:2px 7px;color:var(--muted);white-space:nowrap}
+.wo-info{flex:1;min-width:0}.wo-product{font-size:.88rem;font-weight:700;line-height:1.3}.wo-meta{font-size:.68rem;color:var(--muted);margin-top:3px}
+.wo-card-body{padding:0 13px 8px}
+.wo-comp-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border);font-size:.73rem}.wo-comp-row:last-child{border-bottom:none}
+.wo-comp-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wo-comp-stat{font-size:.65rem;color:var(--muted);white-space:nowrap}
+.wo-card-foot{background:var(--surface2);padding:8px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.progress-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:2px;transition:.4s}
+.badge{display:inline-block;font-size:.58rem;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.badge-picklist{background:rgba(122,127,150,.18);color:#9aa0b8}.badge-staged{background:rgba(61,142,240,.15);color:var(--accent)}.badge-transit{background:rgba(240,144,64,.15);color:var(--warn)}.badge-verified{background:rgba(74,240,160,.15);color:var(--accent2)}.badge-issue{background:rgba(240,80,96,.15);color:var(--danger)}.badge-closed{background:rgba(170,110,255,.15);color:var(--purple)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;overflow-y:auto;padding:20px;align-items:flex-start;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:100%;max-width:580px;animation:slideIn .18s ease}
+.modal-wide{max-width:920px}
+@keyframes slideIn{from{transform:translateY(-14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h2{font-size:.95rem;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.2rem;line-height:1}.modal-close:hover{color:var(--text)}
+.modal-body{padding:18px}.modal-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.field{margin-bottom:12px}.field label{display:block;font-size:.7rem;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.field input,.field select,.field textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;color:var(--text);font-size:.82rem;font-family:inherit}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+.field textarea{resize:vertical;min-height:56px}.field-hint{font-size:.65rem;color:var(--muted);margin-top:3px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.detail-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:14px}
+.detail-tab{padding:8px 14px;font-size:.78rem;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:.12s}
+.detail-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.detail-section{display:none}.detail-section.active{display:block}
+.comp-table{width:100%;border-collapse:collapse;font-size:.76rem}
+.comp-table th{background:var(--surface2);padding:7px 10px;text-align:left;font-size:.63rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;z-index:2}
+.comp-table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.comp-table tr:hover td{background:rgba(255,255,255,.02)}
+.btn-adv{padding:4px 10px;font-size:.68rem;border-radius:4px;border:1px solid rgba(61,142,240,.35);cursor:pointer;font-weight:600;background:rgba(61,142,240,.2);color:var(--accent)}.btn-adv:hover{background:rgba(61,142,240,.35)}
+.btn-issue-sm{padding:4px 10px;font-size:.68rem;border-radius:4px;border:1px solid rgba(240,80,96,.3);cursor:pointer;font-weight:600;background:rgba(240,80,96,.15);color:var(--danger)}.btn-issue-sm:hover{background:rgba(240,80,96,.28)}
+.btn-resolve{padding:4px 10px;font-size:.68rem;border-radius:4px;border:1px solid rgba(74,240,160,.3);cursor:pointer;font-weight:600;background:rgba(74,240,160,.15);color:var(--accent2)}.btn-resolve:hover{background:rgba(74,240,160,.28)}
+.audit-step{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}.audit-step:last-child{border-bottom:none}
+.audit-ico{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0;margin-top:2px}
+.audit-ico.done{background:rgba(74,240,160,.15);color:var(--accent2)}.audit-ico.pend{background:var(--surface2);color:var(--muted)}.audit-ico.iss{background:rgba(240,80,96,.15);color:var(--danger)}
+.audit-meta .who{font-size:.78rem;font-weight:600}.audit-meta .when{font-size:.65rem;color:var(--muted)}.audit-meta .note{font-size:.7rem;color:var(--muted);margin-top:2px;font-style:italic}
+.legend-table{width:100%;border-collapse:collapse;font-size:.75rem}
+.legend-table th{background:var(--surface2);padding:7px 10px;text-align:left;font-size:.63rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.legend-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.legend-table tr:hover td{background:rgba(255,255,255,.02)}
+.lg-group{background:rgba(61,142,240,.07);color:var(--accent);font-size:.72rem;font-weight:700;padding:6px 10px;letter-spacing:.04em}
+.info-box{background:var(--surface2);border-radius:var(--radius-sm);padding:10px 14px;font-size:.78rem;margin-bottom:12px}
+.info-box .irow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)}.info-box .irow:last-child{border-bottom:none}
+.info-box .ilbl{color:var(--muted)}.info-box .ival{font-weight:600}
+.drv-comp-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.drv-comp-name{font-size:.95rem;font-weight:700;margin-bottom:3px}.drv-comp-sub{font-size:.75rem;color:var(--muted);margin-bottom:10px}
+.drv-qty-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.drv-qty-in{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;color:var(--text);font-size:.88rem;width:100px}.drv-qty-in:focus{outline:none;border-color:var(--accent)}
+.comp-preview{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;margin-top:10px;font-size:.75rem}
+.comp-preview .cp-hdr{color:var(--accent);font-weight:700;font-size:.7rem;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.cp-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)}.cp-row:last-child{border-bottom:none}
+.cp-lbl{color:var(--muted)}.cp-val{font-weight:600}
+.empty-state{text-align:center;padding:60px 20px;color:var(--muted);grid-column:1/-1}
+.empty-state .ico{font-size:2.5rem;margin-bottom:10px}.empty-state h3{font-size:.95rem;margin-bottom:6px;color:var(--text)}.empty-state p{font-size:.78rem}
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:300;display:flex;flex-direction:column;gap:6px}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;font-size:.78rem;min-width:200px;animation:toastIn .2s ease;display:flex;align-items:center;gap:8px}
+.toast.ok{border-left:3px solid var(--accent2)}.toast.err{border-left:3px solid var(--danger)}.toast.info{border-left:3px solid var(--accent)}
+@keyframes toastIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+.setup-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:100%;max-width:440px}
+.setup-card h2{font-size:1.1rem;font-weight:700;margin-bottom:4px}.setup-card .sub{font-size:.78rem;color:var(--muted);margin-bottom:20px}
+.divider{text-align:center;color:var(--muted);font-size:.72rem;margin:12px 0;position:relative}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border)}
+.divider::before{left:0}.divider::after{right:0}
+.arch-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.arch-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:.78rem}
+.arch-item .aw{font-weight:600}.arch-item .am{font-size:.68rem;color:var(--muted)}
+@media(max-width:600px){.wo-grid{grid-template-columns:1fr}.field-row,.field-row3{grid-template-columns:1fr}.stats-bar{flex-wrap:wrap}.stat-cell{min-width:80px;flex:1 0 80px}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setupScreen" class="setup-screen">
+  <div class="setup-card">
+    <h2>MV1 → MV2 Transfer Tracker</h2>
+    <div class="sub">Enter your name and role to begin. This tracker syncs live with the Warehouse SharePoint site — make sure you're signed in to SharePoint in this browser.</div>
+    <div class="field"><label>Your Name</label><input id="cfg-user" type="text" placeholder="e.g. Juan Torres"></div>
+    <div class="field"><label>Role</label>
+      <select id="cfg-role">
+        <option value="lead">Lead / Supervisor (full access)</option>
+        <option value="driver">Driver / Forklift Op (move & verify only)</option>
+        <option value="viewer">Viewer (read only)</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:10px;margin-top:4px" onclick="saveSetup()">Start Tracker</button>
+    <p style="margin-top:10px;font-size:.67rem;color:var(--muted)">If you see "Could not reach SharePoint," open this page directly from the Warehouse SharePoint site or Teams tab — it won't sync if opened as a local file.</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <div class="header">
+    <div class="header-title">
+      <h1>MV1 <span>→</span> MV2 Transfer Tracker</h1>
+      <p>Warehouse to Warehouse · PAKLAB · Internal Use Only</p>
+    </div>
+    <div class="header-right">
+      <div class="sync-pill"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">Local</span></div>
+      <span class="user-badge" id="userBadge">User</span>
+      <button class="btn btn-ghost btn-sm" onclick="forceSync()">↺ Sync</button>
+      <button class="btn btn-primary btn-sm" id="btnNewWO" onclick="openNewWO()">+ New WO</button>
+      <button class="btn btn-ghost btn-sm" onclick="openLegend()">📋 Legend</button>
+      <button class="btn btn-ghost btn-sm" onclick="openArchive()">📦 Archive</button>
+      <button class="btn btn-ghost btn-sm" onclick="triggerImport()">⬆ Import .xlsx</button>
+      <input type="file" id="importFile" accept=".xlsx" style="display:none" onchange="importSchedule(this)">
+      <button class="btn btn-success btn-sm" onclick="openPklModal()">📄 Import PKL</button>
+      <button class="btn btn-warn btn-sm" onclick="openPasteModal()">📋 Paste Update</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export</button>
+      <button class="btn btn-ghost btn-sm" onclick="openSettings()">⚙</button>
+    </div>
+  </div>
+  <div class="date-banner" id="dateBanner">
+    <span class="db-label">📅 Schedule</span>
+    <div class="db-chips" id="dateBannerChips"></div>
+  </div>
+  <div class="stats-bar">
+    <div class="stat-cell s-blue active" onclick="setFilter('all')" id="stat-all"><div class="stat-num" id="s-total">0</div><div class="stat-label">Active WOs</div></div>
+    <div class="stat-cell" onclick="setFilter('picklist')" id="stat-picklist"><div class="stat-num" id="s-picklist">0</div><div class="stat-label">Pick List</div></div>
+    <div class="stat-cell s-yellow" onclick="setFilter('staged')" id="stat-staged"><div class="stat-num" id="s-staged">0</div><div class="stat-label">Staged</div></div>
+    <div class="stat-cell s-yellow" onclick="setFilter('transit')" id="stat-transit"><div class="stat-num" id="s-transit">0</div><div class="stat-label">In Transit</div></div>
+    <div class="stat-cell s-green" onclick="setFilter('verified')" id="stat-verified"><div class="stat-num" id="s-verified">0</div><div class="stat-label">Verified</div></div>
+    <div class="stat-cell s-red" onclick="setFilter('issue')" id="stat-issue"><div class="stat-num" id="s-issues">0</div><div class="stat-label">Issues</div></div>
+  </div>
+  <div class="toolbar">
+    <input class="search-input" id="searchBox" type="text" placeholder="Search WO#, product, driver…" oninput="onSearch(this.value)">
+    <span class="chip active" id="fc-all" onclick="setFilter('all')">All Active</span>
+    <span class="chip yellow" id="fc-staged" onclick="setFilter('staged')">🟡 Staged</span>
+    <span class="chip yellow" id="fc-transit" onclick="setFilter('transit')">🔄 Transit</span>
+    <span class="chip green" id="fc-verified" onclick="setFilter('verified')">✅ Verified</span>
+    <span class="chip red" id="fc-issue" onclick="setFilter('issue')">🔴 Issues</span>
+    <div style="flex:1"></div>
+    <select class="search-input" style="width:auto" onchange="render()" id="sortSel">
+      <option value="date">Sort: Newest</option>
+      <option value="wo">Sort: WO #</option>
+      <option value="status">Sort: Status</option>
+    </select>
+  </div>
+  <div class="wo-grid" id="woGrid"></div>
+</div>
+
+<!-- MODAL: PKL IMPORT -->
+<div class="modal-overlay" id="pklModal">
+  <div class="modal" style="max-width:660px">
+    <div class="modal-head"><h2>📄 Import Pick List (Sage X3 PKL)</h2><button class="modal-close" onclick="closeModal('pklModal')">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:10px">
+        Paste the full PKL text from Sage X3 (WOMFGSTC report). The parser will extract the WO#, product, and all components automatically.
+      </div>
+      <div class="field">
+        <label>PKL Text — Paste Here</label>
+        <textarea id="pkl-input" style="min-height:180px;font-family:monospace;font-size:.7rem" placeholder="Paste entire PKL text here — from WOMFGSTC · Work orders · PKL…"></textarea>
+      </div>
+      <div id="pkl-preview" style="display:none">
+        <div style="font-size:.72rem;font-weight:700;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em">Preview — Confirm Before Importing</div>
+        <div class="info-box" id="pkl-preview-header"></div>
+        <div style="overflow-x:auto;max-height:260px;overflow-y:auto">
+          <table class="comp-table" id="pkl-preview-table">
+            <thead><tr><th>SKU</th><th>Description</th><th>Req Qty</th><th>UOM</th><th>Shortage?</th></tr></thead>
+            <tbody id="pkl-preview-tbody"></tbody>
+          </table>
+        </div>
+        <div id="pkl-match-status" style="font-size:.75rem;margin-top:10px;padding:8px 12px;border-radius:6px"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('pklModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="parsePKL()">🔍 Parse PKL</button>
+      <button class="btn btn-success" id="pkl-import-btn" style="display:none" onclick="importPKL()">✅ Import to WO</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- MODAL: WO DETAIL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal modal-wide">
+    <div class="modal-head"><h2 id="detail-title">Work Order</h2><button class="modal-close" onclick="closeModal('detailModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="detail-tabs">
+        <div class="detail-tab active" onclick="switchTab('overview')">Overview</div>
+        <div class="detail-tab" onclick="switchTab('components')">Components</div>
+        <div class="detail-tab" onclick="switchTab('audit')">Audit Trail</div>
+      </div>
+      <div class="detail-section active" id="tab-overview">
+        <div class="field-row3" style="margin-bottom:14px">
+          <div><div style="font-size:.63rem;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Work Order</div><div id="d-wo" style="font-size:1rem;font-weight:700"></div></div>
+          <div><div style="font-size:.63rem;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Product</div><div id="d-product" style="font-size:1rem;font-weight:700"></div></div>
+          <div><div style="font-size:.63rem;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Shift</div><div id="d-shift" style="font-size:1rem;font-weight:700"></div></div>
+          <div><div style="font-size:.63rem;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Driver</div><div id="d-driver" style="font-size:1rem;font-weight:700"></div></div>
+          <div><div style="font-size:.63rem;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Target Ea</div><div id="d-target" style="font-size:1rem;font-weight:700"></div></div>
+          <div><div style="font-size:.63rem;color:var(--muted);text-transform:uppercase;margin-bottom:3px">Rate / hr</div><div id="d-rate" style="font-size:1rem;font-weight:700"></div></div>
+        </div>
+        <div id="d-progress-area" style="margin-bottom:14px"></div>
+        <div id="d-wo-notes" style="font-size:.78rem;color:var(--muted);margin-bottom:12px"></div>
+        <div id="d-actions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      </div>
+      <div class="detail-section" id="tab-components">
+        <div style="overflow-x:auto;max-height:480px;overflow-y:auto">
+          <table class="comp-table">
+            <thead><tr><th>Component</th><th>SKU</th><th>Pack</th><th>Ea/Pack</th><th>Req Packs</th><th>Req Ea</th><th>Moved Packs</th><th>Moved Ea</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="comp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="detail-section" id="tab-audit"><div id="audit-content"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DRIVER -->
+<div class="modal-overlay" id="driverModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head"><h2 id="drv-title">Update Component</h2><button class="modal-close" onclick="closeModal('driverModal')">✕</button></div>
+    <div class="modal-body" id="drv-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: NEW WO -->
+<div class="modal-overlay" id="woModal">
+  <div class="modal">
+    <div class="modal-head"><h2 id="wo-modal-title">New Work Order</h2><button class="modal-close" onclick="closeModal('woModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field"><label>WO Number</label><input id="wm-wo" type="text" placeholder="135408"></div>
+        <div class="field"><label>Shift</label><select id="wm-shift"><option>1st</option><option>2nd</option><option>3rd</option></select></div>
+      </div>
+      <div class="field"><label>Product (from Legend)</label><select id="wm-product" onchange="onProductSelect()"><option value="">— Select product —</option></select></div>
+      <div class="field"><label>Custom Product Name <span style="color:var(--muted);font-weight:400">(if not in Legend)</span></label><input id="wm-product-custom" type="text" placeholder="Leave blank if selected above"></div>
+      <div class="field-row">
+        <div class="field"><label>Driver / Forklift Op</label><input id="wm-driver" type="text" placeholder="Name"></div>
+        <div class="field"><label>Date</label><input id="wm-date" type="date"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Target Eaches</label><input id="wm-target" type="number" placeholder="18000"></div>
+        <div class="field"><label>Rate / hr</label><input id="wm-rate" type="number" placeholder="1200"></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea id="wm-notes" placeholder="Any notes for this WO…"></textarea></div>
+      <div id="wm-comp-preview"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('woModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWO()">Create WO</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LEGEND -->
+<div class="modal-overlay" id="legendModal">
+  <div class="modal modal-wide">
+    <div class="modal-head"><h2>📋 Product Legend / BOL Master</h2><button class="modal-close" onclick="closeModal('legendModal')">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:14px">Define products and their components once. Components auto-load when creating a WO.</p>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-bottom:14px">
+        <div style="font-size:.75rem;font-weight:700;margin-bottom:10px;color:var(--accent)">Add Component to Legend</div>
+        <div class="field-row">
+          <div class="field"><label>Product Name</label><input id="lg-product" type="text" list="lg-product-list" placeholder="e.g. Widget A"><datalist id="lg-product-list"></datalist></div>
+          <div class="field"><label>Component Name</label><input id="lg-comp" type="text" placeholder="e.g. Frame, Label, Shipper"></div>
+        </div>
+        <div class="field-row3">
+          <div class="field"><label>SKU / Item #</label><input id="lg-sku" type="text" placeholder="COMP-001"></div>
+          <div class="field"><label>Pack Type</label><select id="lg-packtype"><option>Pallet</option><option>Case</option><option>Box</option><option>Each</option><option>Skid</option><option>Bundle</option></select></div>
+          <div class="field"><label>Units per Pack</label><input id="lg-upp" type="number" placeholder="1200" oninput="calcLgTotal()"><div class="field-hint">e.g. 1 Pallet = 1,200 ea</div></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Packs Required per Run</label><input id="lg-req" type="number" placeholder="4" oninput="calcLgTotal()"></div>
+          <div class="field"><label>Total Eaches (auto)</label><input id="lg-total" type="text" readonly style="color:var(--accent2)" placeholder="Auto-calculated"></div>
+        </div>
+        <div class="field"><label>Handling Notes <span style="color:var(--muted);font-weight:400">(optional)</span></label><input id="lg-notes" type="text" placeholder="e.g. Stack max 2 high, fragile"></div>
+        <button class="btn btn-primary btn-sm" onclick="addLegendItem()">+ Add to Legend</button>
+      </div>
+      <div style="overflow-x:auto;max-height:360px;overflow-y:auto">
+        <table class="legend-table">
+          <thead><tr><th>Product</th><th>Component</th><th>SKU</th><th>Pack Type</th><th>Units/Pack</th><th>Packs Req</th><th>Total Ea</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="legend-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('legendModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- MODAL: CLOSE WO -->
+<div class="modal-overlay" id="closeWOModal">
+  <div class="modal">
+    <div class="modal-head"><h2>✅ Close & Archive Work Order</h2><button class="modal-close" onclick="closeModal('closeWOModal')">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:14px">Review completion summary before archiving. This removes the WO from the live tracker.</p>
+      <div class="info-box" id="close-summary"></div>
+      <div class="field"><label>Closing Notes</label><textarea id="close-notes" placeholder="Any final notes, discrepancies, or observations…"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('closeWOModal')">Cancel</button>
+      <button class="btn btn-success" onclick="confirmCloseWO()">Archive WO</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ARCHIVE -->
+<div class="modal-overlay" id="archiveModal">
+  <div class="modal modal-wide">
+    <div class="modal-head"><h2>📦 Archived Work Orders</h2><button class="modal-close" onclick="closeModal('archiveModal')">✕</button></div>
+    <div class="modal-body"><div id="archive-list"></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('archiveModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- MODAL: SETTINGS -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head"><h2>⚙ Settings</h2><button class="modal-close" onclick="closeModal('settingsModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Display Name</label><input id="set-user" type="text"></div>
+      <div class="field"><label>Role</label><select id="set-role"><option value="lead">Lead / Supervisor</option><option value="driver">Driver / Forklift Op</option><option value="viewer">Viewer</option></select></div>
+      <div class="field"><label>SharePoint Connection</label>
+        <div class="info-box" style="margin-bottom:0">
+          <div class="irow"><span class="ilbl">Site</span><span class="ival">Warehouse</span></div>
+          <div class="irow"><span class="ilbl">List</span><span class="ival">MV1 MV2 Transfer Tracker</span></div>
+          <div class="irow"><span class="ilbl">Status</span><span class="ival" id="set-sp-status">—</span></div>
+        </div>
+        <div class="field-hint">Sync happens automatically using your signed-in SharePoint session. No setup needed.</div>
+      </div>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+        <button class="btn btn-danger btn-sm" onclick="resetApp()">Reset All Data</button>
+        <span style="font-size:.68rem;color:var(--muted);margin-left:8px">Clears all WOs, legend, and settings</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PASTE UPDATE -->
+<div class="modal-overlay" id="pasteModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-head"><h2>📋 Paste Schedule Update</h2><button class="modal-close" onclick="closeModal('pasteModal')">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:.78rem;color:var(--muted);margin-bottom:10px">In Excel, select your rows including the header row, copy with <strong>Ctrl+C</strong>, then paste below.<br><span style="color:var(--accent2)">New WOs</span> are added as Pick List. <span style="color:var(--warn)">Existing WOs</span> update description, shift, target, rate, notes only — status and progress are never touched.</p>
+      <div class="field"><label>Paste Excel Data Here</label><textarea id="paste-area" style="min-height:160px;font-family:monospace;font-size:.72rem" placeholder="Ctrl+V here after copying rows from Excel…"></textarea></div>
+      <div id="paste-preview" style="font-size:.75rem;color:var(--muted);margin-top:6px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('pasteModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="processPaste()">Import Rows</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let CFG = { user:'', role:'lead', pa:'' };
+let WOs = [];
+let LEGEND = [];
+let ARCHIVED = [];
+let activeFilter = 'all';
+let searchQuery = '';
+let activeDetailId = null;
+let activeCloseId = null;
+let autoRefreshTimer = null;
+
+const STATUS_ORDER = ['picklist','staged','transit','verified','issue'];
+const STATUS_NEXT = { picklist:'staged', staged:'transit', transit:'verified' };
+const STATUS_LABEL = { picklist:'Pick List', staged:'Staged', transit:'In Transit', verified:'Verified', issue:'Issue', closed:'Closed' };
+
+// ── SHAREPOINT CONFIG ────────────────────────────────────────────────────────
+// This tracker must be hosted ON the paklab.sharepoint.com site (Site Page or
+// Document Library file) so it runs in the same logged-in browser session as
+// SharePoint. It uses the browser's existing SharePoint cookie auth via the
+// REST API — no separate login, no app registration, no Power Automate needed.
+const SP = {
+  siteUrl:  'https://paklab.sharepoint.com/sites/Warehouse',
+  listName: 'MV1 MV2 Transfer Tracker',
+  archiveListName: 'MV1 MV2 Transfer Tracker', // archived items use Status='closed' in same list
+  legendListName: null // legend stays local for now — small reference data, low risk
+};
+let spDigest = null;       // request digest token, refreshed periodically
+let spOnline = false;      // true once we've confirmed we can reach the list
+let spLastSyncTs = 0;
+
+// ── SHAREPOINT REST HELPERS ──────────────────────────────────────────────────
+async function spGetDigest() {
+  const resp = await fetch(`${SP.siteUrl}/_api/contextinfo`, {
+    method: 'POST',
+    headers: { 'Accept':'application/json;odata=verbose', 'Content-Type':'application/json;odata=verbose' },
+    credentials: 'same-origin'
+  });
+  if (!resp.ok) throw new Error('Could not get SharePoint digest — are you logged in?');
+  const data = await resp.json();
+  spDigest = data.d.GetContextWebInformation.FormDigestValue;
+  return spDigest;
+}
+
+async function spFetchAllItems() {
+  const listUrl = `${SP.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP.listName)}')/items?$top=500`;
+  const resp = await fetch(listUrl, {
+    headers: { 'Accept':'application/json;odata=verbose' },
+    credentials: 'same-origin'
+  });
+  if (!resp.ok) throw new Error('Could not read SharePoint list (status ' + resp.status + ')');
+  const data = await resp.json();
+  return data.d.results;
+}
+
+function spRowToWO(row) {
+  let comps = [], audit = [];
+  try { comps = row.Components_JSON ? JSON.parse(row.Components_JSON) : []; } catch(e){ comps = []; }
+  try { audit = row.Audit_JSON ? JSON.parse(row.Audit_JSON) : []; } catch(e){ audit = []; }
+  return {
+    id:        row.Tracker_ID || ('sp_' + row.Id),
+    spId:      row.Id, // SharePoint's internal item ID, needed for updates
+    wo:        row.WO_Number || '',
+    product:   row.Product || '',
+    shift:     row.Shift || '1st',
+    driver:    row.Driver || '',
+    date:      row.WO_Date ? row.WO_Date.slice(0,10) : '',
+    target:    row.Target_Qty || 0,
+    rate:      row.Rate_Per_Hr || 0,
+    status:    row.Status || 'picklist',
+    notes:     row.Notes || '',
+    created:   row.Created ? new Date(row.Created).getTime() : Date.now(),
+    components: comps,
+    audit:     audit
+  };
+}
+
+async function spUpsertWO(wo) {
+  if (!spDigest) await spGetDigest();
+  const body = {
+    '__metadata': { 'type': 'SP.Data.MV1MV2TransferTrackerListItem' },
+    'Title':           wo.wo,
+    'WO_Number':       wo.wo,
+    'Product':         wo.product,
+    'Shift':           wo.shift,
+    'Driver':          wo.driver || '',
+    'WO_Date':         wo.date || null,
+    'Target_Qty':      wo.target || 0,
+    'Rate_Per_Hr':     wo.rate || 0,
+    'Status':          wo.status,
+    'Notes':           wo.notes || '',
+    'Components_JSON': JSON.stringify(wo.components || []),
+    'Audit_JSON':      JSON.stringify(wo.audit || []),
+    'Last_Updated_By': CFG.user,
+    'Tracker_ID':      wo.id
+  };
+
+  const listUrl = `${SP.siteUrl}/_api/web/lists/getbytitle('${encodeURIComponent(SP.listName)}')/items`;
+
+  if (wo.spId) {
+    // UPDATE existing item
+    const resp = await fetch(`${listUrl}(${wo.spId})`, {
+      method: 'POST',
+      headers: {
+        'Accept':'application/json;odata=verbose',
+        'Content-Type':'application/json;odata=verbose',
+        'X-RequestDigest': spDigest,
+        'X-HTTP-Method': 'MERGE',
+        'IF-MATCH': '*'
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok && resp.status !== 204) throw new Error('SharePoint update failed: ' + resp.status);
+  } else {
+    // CREATE new item
+    const resp = await fetch(listUrl, {
+      method: 'POST',
+      headers: {
+        'Accept':'application/json;odata=verbose',
+        'Content-Type':'application/json;odata=verbose',
+        'X-RequestDigest': spDigest
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) throw new Error('SharePoint create failed: ' + resp.status);
+    const data = await resp.json();
+    wo.spId = data.d.Id; // remember the new SharePoint ID for future updates
+  }
+}
+
+// ── STORAGE ────────────────────────────────────────────────────────────────
+// Primary store: SharePoint List (shared across everyone).
+// localStorage: local cache + offline fallback only — never the source of truth
+// once SharePoint is reachable.
+function save() {
+  // Always cache locally first (instant, never fails)
+  localStorage.setItem('mv_cfg', JSON.stringify(CFG));
+  localStorage.setItem('mv_wos', JSON.stringify(WOs));
+  localStorage.setItem('mv_legend', JSON.stringify(LEGEND));
+  localStorage.setItem('mv_archived', JSON.stringify(ARCHIVED));
+}
+
+async function saveWOToSharePoint(wo) {
+  if (!spOnline) { toast('Offline — saved locally, will sync when reconnected','info'); return; }
+  try {
+    await spUpsertWO(wo);
+    save(); // refresh local cache with the spId we just got back
+  } catch(e) {
+    console.error(e);
+    toast('SharePoint sync failed — change saved locally only','err');
+  }
+}
+
+function load() {
+  try { CFG = JSON.parse(localStorage.getItem('mv_cfg')) || CFG; } catch(e){}
+  try { WOs = JSON.parse(localStorage.getItem('mv_wos')) || []; } catch(e){}
+  try { LEGEND = JSON.parse(localStorage.getItem('mv_legend')) || []; } catch(e){}
+  try { ARCHIVED = JSON.parse(localStorage.getItem('mv_archived')) || []; } catch(e){}
+}
+
+async function loadFromSharePoint() {
+  try {
+    await spGetDigest();
+    const rows = await spFetchAllItems();
+    const allWOs = rows.map(spRowToWO);
+    WOs = allWOs.filter(w => w.status !== 'closed');
+    ARCHIVED = allWOs.filter(w => w.status === 'closed');
+    spOnline = true;
+    spLastSyncTs = Date.now();
+    save(); // refresh local cache
+    return true;
+  } catch(e) {
+    console.error('SharePoint load failed, falling back to local cache:', e);
+    spOnline = false;
+    return false;
+  }
+}
+
+// ── SETUP ──────────────────────────────────────────────────────────────────
+function saveSetup() {
+  const u = document.getElementById('cfg-user').value.trim();
+  if (!u) { toast('Enter your name to continue','err'); return; }
+  CFG.user = u;
+  CFG.role = document.getElementById('cfg-role').value;
+  save();
+  bootApp();
+}
+async function bootApp() {
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('userBadge').textContent = CFG.user + ' · ' + CFG.role;
+  updateSyncUI();
+  if (CFG.role !== 'lead') document.getElementById('btnNewWO').style.display = 'none';
+
+  toast('Connecting to SharePoint…','info');
+  const ok = await loadFromSharePoint();
+  if (ok) {
+    toast('Connected — live data from SharePoint','ok');
+    if (WOs.length === 0 && ARCHIVED.length === 0) seedDemoData(); // only seed an empty list
+  } else {
+    toast('Could not reach SharePoint — showing locally cached data','err');
+  }
+  updateSyncUI();
+  render();
+  startAutoRefresh(); // poll SharePoint periodically so everyone sees updates
+}
+
+// ── DEMO SEED DATA ─────────────────────────────────────────────────────────
+function seedDemoData() {
+  if (WOs.length > 0) return; // only seed if empty
+
+  LEGEND = [
+    { id: lg(), product:'Widget A', comp:'Frame Pallet',    sku:'FRM-001', packType:'Pallet', upp:1200, req:4, notes:'Stack max 2 high' },
+    { id: lg(), product:'Widget A', comp:'Label Roll',      sku:'LBL-001', packType:'Case',   upp:5000, req:2, notes:'' },
+    { id: lg(), product:'Widget A', comp:'Shipper Box',     sku:'SHP-001', packType:'Case',   upp:200,  req:10, notes:'Fragile' },
+    { id: lg(), product:'Shipper B', comp:'Inner Carton',   sku:'CTN-002', packType:'Pallet', upp:800,  req:3, notes:'' },
+    { id: lg(), product:'Shipper B', comp:'Poly Bag',       sku:'BAG-002', packType:'Case',   upp:2000, req:5, notes:'' },
+  ];
+
+  const today = new Date().toISOString().slice(0,10);
+
+  WOs = [
+    {
+      id: uid(), wo:'135408', product:'Widget A', shift:'1st', driver:'Luis R.', date: today,
+      target:18000, rate:1200, notes:'Priority run — production needs by 2pm', status:'transit',
+      created: Date.now() - 3600000,
+      components: [
+        { id: uid(), name:'Frame Pallet', sku:'FRM-001', packType:'Pallet', upp:1200, reqPacks:4, movedPacks:3, notes:'Stack max 2 high' },
+        { id: uid(), name:'Label Roll',   sku:'LBL-001', packType:'Case',   upp:5000, reqPacks:2, movedPacks:2, notes:'' },
+        { id: uid(), name:'Shipper Box',  sku:'SHP-001', packType:'Case',   upp:200,  reqPacks:10, movedPacks:7, notes:'Fragile' },
+      ],
+      audit:[
+        { ts: Date.now()-3600000, who:'Raul S.', action:'WO Created', note:'Priority run' },
+        { ts: Date.now()-2400000, who:'Luis R.',  action:'Status → Staged',     note:'' },
+        { ts: Date.now()-1200000, who:'Luis R.',  action:'Status → In Transit', note:'' },
+      ]
+    },
+    {
+      id: uid(), wo:'135412', product:'Shipper B', shift:'1st', driver:'Pete M.', date: today,
+      target:9600, rate:800, notes:'', status:'staged',
+      created: Date.now() - 1800000,
+      components: [
+        { id: uid(), name:'Inner Carton', sku:'CTN-002', packType:'Pallet', upp:800,  reqPacks:3, movedPacks:1, notes:'' },
+        { id: uid(), name:'Poly Bag',     sku:'BAG-002', packType:'Case',   upp:2000, reqPacks:5, movedPacks:0, notes:'' },
+      ],
+      audit:[
+        { ts: Date.now()-1800000, who:'Raul S.', action:'WO Created', note:'' },
+        { ts: Date.now()-900000,  who:'Pete M.', action:'Status → Staged', note:'' },
+      ]
+    },
+    {
+      id: uid(), wo:'135399', product:'Widget A', shift:'2nd', driver:'Daniel V.', date: today,
+      target:18000, rate:1200, notes:'Shortage on Shipper Box — see issue', status:'issue',
+      created: Date.now() - 7200000,
+      components: [
+        { id: uid(), name:'Frame Pallet', sku:'FRM-001', packType:'Pallet', upp:1200, reqPacks:4, movedPacks:4, notes:'' },
+        { id: uid(), name:'Label Roll',   sku:'LBL-001', packType:'Case',   upp:5000, reqPacks:2, movedPacks:2, notes:'' },
+        { id: uid(), name:'Shipper Box',  sku:'SHP-001', packType:'Case',   upp:200,  reqPacks:10, movedPacks:3, notes:'SHORT — only 3 of 10 available in MV1', issueFlag:true },
+      ],
+      audit:[
+        { ts: Date.now()-7200000, who:'Raul S.',   action:'WO Created', note:'' },
+        { ts: Date.now()-6000000, who:'Daniel V.', action:'Status → Staged', note:'' },
+        { ts: Date.now()-4800000, who:'Daniel V.', action:'Status → In Transit', note:'' },
+        { ts: Date.now()-3600000, who:'Daniel V.', action:'Issue Flagged', note:'SHORT — only 3 of 10 Shipper Boxes available in MV1', type:'issue' },
+      ]
+    },
+  ];
+  save();
+}
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+function uid() { return Math.random().toString(36).slice(2,10); }
+function lg()  { return 'lg_' + Math.random().toString(36).slice(2,8); }
+function fmt(n){ return Number(n||0).toLocaleString(); }
+function ts(t) {
+  const d = new Date(t), now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'just now';
+  if (diff < 3600000) return Math.floor(diff/60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
+  return d.toLocaleDateString();
+}
+function woById(id) { return WOs.find(w=>w.id===id); }
+function compPct(wo) {
+  if (!wo.components || wo.components.length===0) return 0;
+  const total = wo.components.reduce((a,c)=>a+c.reqPacks,0);
+  const moved = wo.components.reduce((a,c)=>a+Math.min(c.movedPacks,c.reqPacks),0);
+  return total>0 ? Math.round(moved/total*100) : 0;
+}
+function cardBorder(wo) {
+  if (wo.status==='issue') return 'bl-issue';
+  if (wo.status==='verified') return 'bl-ok';
+  if (wo.status==='transit'||wo.status==='staged') return 'bl-prog';
+  return 'bl-new';
+}
+function progressColor(pct) {
+  if (pct>=100) return 'var(--accent2)';
+  if (pct>=50)  return 'var(--warn)';
+  return 'var(--accent)';
+}
+
+// ── SYNC / SHAREPOINT ─────────────────────────────────────────────────────
+function updateSyncUI() {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  if (spOnline) { dot.className='sync-dot live'; lbl.textContent='SharePoint · Live'; }
+  else          { dot.className='sync-dot warn'; lbl.textContent='Offline (local cache)'; }
+}
+// pushToPA is kept as the function name so every existing call site
+// (advanceStatus, flagIssue, saveWO, etc.) works unchanged — it now writes
+// directly to the SharePoint list instead of a Power Automate webhook.
+async function pushToPA(payload) {
+  if (!payload || !payload.wo) return; // sync/bulk payloads ignored — per-WO only
+  await saveWOToSharePoint(payload.wo);
+  updateSyncUI();
+}
+function startAutoRefresh() {
+  if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+  // Poll SharePoint every 30s so everyone's screen reflects others' changes.
+  // This is a simple, reliable, no-Premium way to keep ~7 viewers in sync.
+  autoRefreshTimer = setInterval(()=>{ forceSync(); }, 30000);
+}
+async function forceSync() {
+  toast('Syncing with SharePoint…','info');
+  const ok = await loadFromSharePoint();
+  updateSyncUI();
+  if (ok) { render(); toast('Synced','ok'); }
+  else    { toast('Sync failed — showing last known data','err'); }
+}
+
+// ── DATE BANNER ────────────────────────────────────────────────────────────
+let activeDateFilter = null; // null = no date filter active
+
+function isoToday() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function isoTomorrow() {
+  const d = new Date(); d.setDate(d.getDate()+1);
+  return d.toISOString().slice(0,10);
+}
+function fmtBannerDate(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return `${parseInt(m)}/${parseInt(d)}`;
+}
+
+function renderDateBanner() {
+  const container = document.getElementById('dateBannerChips');
+  if (!container) return;
+
+  const active = WOs.filter(w => w.status !== 'closed');
+  const today  = isoToday();
+  const tmrw   = isoTomorrow();
+
+  // Group WOs by date (only dates that exist in current WOs)
+  const dateMap = {};
+  active.forEach(wo => {
+    if (!wo.date) return;
+    dateMap[wo.date] = (dateMap[wo.date] || []);
+    dateMap[wo.date].push(wo);
+  });
+
+  const dates = Object.keys(dateMap).sort();
+  if (dates.length === 0) {
+    container.innerHTML = '<span style="font-size:.68rem;color:var(--muted)">No scheduled WOs</span>';
+    return;
+  }
+
+  let html = '';
+  dates.forEach((date, i) => {
+    const count = dateMap[date].length;
+    const isToday = date === today;
+    const isTmrw  = date === tmrw;
+    const isActive = activeDateFilter === date;
+    let cls = 'db-chip';
+    let label = fmtBannerDate(date);
+    if (isToday) { cls += ' today'; label = '📦 Today ' + fmtBannerDate(date); }
+    else if (isTmrw) { cls += ' tmrw'; label = '🕐 Tomorrow ' + fmtBannerDate(date); }
+    if (isActive) cls += ' active';
+    html += `<span class="${cls}" onclick="toggleDateFilter('${date}')">${label} <span class="db-count">${count}</span></span>`;
+    if (i < dates.length - 1) html += '<span class="db-divider"></span>';
+  });
+
+  // Clear date filter chip
+  if (activeDateFilter) {
+    html += `<span class="db-divider"></span><span class="db-chip" onclick="toggleDateFilter(null)" style="color:var(--danger);border-color:rgba(240,80,96,.4)">✕ Clear</span>`;
+  }
+
+  container.innerHTML = html;
+}
+
+function toggleDateFilter(date) {
+  activeDateFilter = (activeDateFilter === date) ? null : date;
+  renderDateBanner();
+  renderGrid();
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  renderStats();
+  renderDateBanner();
+  renderGrid();
+}
+function renderStats() {
+  const active = WOs.filter(w=>w.status!=='closed');
+  document.getElementById('s-total').textContent    = active.length;
+  document.getElementById('s-picklist').textContent = active.filter(w=>w.status==='picklist').length;
+  document.getElementById('s-staged').textContent   = active.filter(w=>w.status==='staged').length;
+  document.getElementById('s-transit').textContent  = active.filter(w=>w.status==='transit').length;
+  document.getElementById('s-verified').textContent = active.filter(w=>w.status==='verified').length;
+  document.getElementById('s-issues').textContent   = active.filter(w=>w.status==='issue').length;
+}
+function setFilter(f) {
+  activeFilter = f;
+  ['all','picklist','staged','transit','verified','issue'].forEach(k=>{
+    document.getElementById('stat-'+k)?.classList.toggle('active', k===f);
+    document.getElementById('fc-'+k)?.classList.toggle('active', k===f);
+  });
+  render();
+}
+function onSearch(v) { searchQuery = v.toLowerCase(); render(); }
+function renderGrid() {
+  const grid = document.getElementById('woGrid');
+  let list = WOs.filter(w=>w.status!=='closed');
+  if (activeFilter!=='all') list = list.filter(w=>w.status===activeFilter);
+  if (searchQuery) list = list.filter(w=>
+    w.wo.toLowerCase().includes(searchQuery) ||
+    w.product.toLowerCase().includes(searchQuery) ||
+    (w.driver||'').toLowerCase().includes(searchQuery)
+  );
+  if (activeDateFilter) list = list.filter(w=>w.date===activeDateFilter);
+  const sort = document.getElementById('sortSel').value;
+  if (sort==='wo')     list.sort((a,b)=>a.wo.localeCompare(b.wo));
+  else if (sort==='status') list.sort((a,b)=>STATUS_ORDER.indexOf(a.status)-STATUS_ORDER.indexOf(b.status));
+  else list.sort((a,b)=>b.created-a.created);
+
+  if (list.length===0) {
+    grid.innerHTML = `<div class="empty-state"><div class="ico">📭</div><h3>No work orders found</h3><p>Create a new WO or adjust your filter.</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(wo=>{
+    const pct = compPct(wo);
+    const compsHtml = (wo.components||[]).slice(0,4).map(c=>{
+      const cp      = c.reqPacks>0 ? Math.min(100,Math.round(c.movedPacks/c.reqPacks*100)) : 0;
+      const movedEa = c.movedPacks * (c.upp||1);
+      const reqEa   = c.reqPacks   * (c.upp||1);
+      return `<div class="wo-comp-row">
+        <span class="wo-comp-name">${c.name}</span>
+        <span class="wo-comp-stat">${fmt(movedEa)} / ${fmt(reqEa)} ea · ${cp}%</span>
+        <div style="width:50px"><div class="progress-bar"><div class="progress-fill" style="width:${cp}%;background:${progressColor(cp)}"></div></div></div>
+      </div>`;
+    }).join('');
+    return `<div class="wo-card ${cardBorder(wo)}" onclick="openDetail('${wo.id}')">
+      <div class="wo-card-head">
+        <div class="wo-info">
+          <div class="wo-product">${wo.product}</div>
+          <div class="wo-meta">WO# ${wo.wo} · ${wo.shift} Shift · ${wo.driver||'—'} · ${wo.date||''}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+          <span class="wo-tag">${wo.wo}</span>
+          <span class="badge badge-${wo.status}">${STATUS_LABEL[wo.status]||wo.status}</span>
+        </div>
+      </div>
+      <div class="wo-card-body">${compsHtml}</div>
+      <div class="wo-card-foot">
+        <div class="wo-progress-wrap" style="flex:1">
+          <div style="font-size:.65rem;color:var(--muted)">Overall Progress</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${progressColor(pct)}"></div></div>
+        </div>
+        <span style="font-size:.72rem;font-weight:700;color:${progressColor(pct)}">${pct}%</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── DETAIL MODAL ───────────────────────────────────────────────────────────
+function openDetail(id) {
+  const wo = woById(id);
+  if (!wo) return;
+  activeDetailId = id;
+  document.getElementById('detail-title').textContent = 'WO# ' + wo.wo + ' · ' + wo.product;
+  document.getElementById('d-wo').textContent      = wo.wo;
+  document.getElementById('d-product').textContent = wo.product;
+  document.getElementById('d-shift').textContent   = wo.shift + ' Shift';
+  document.getElementById('d-driver').textContent  = wo.driver || '—';
+  document.getElementById('d-target').textContent  = fmt(wo.target);
+  document.getElementById('d-rate').textContent    = fmt(wo.rate) + '/hr';
+  const pct = compPct(wo);
+  document.getElementById('d-progress-area').innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:.72rem;margin-bottom:4px">
+      <span style="color:var(--muted)">Overall Completion</span>
+      <span style="font-weight:700;color:${progressColor(pct)}">${pct}%</span>
+    </div>
+    <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:${pct}%;background:${progressColor(pct)}"></div></div>`;
+  document.getElementById('d-wo-notes').textContent = wo.notes ? '📝 ' + wo.notes : '';
+  renderDetailActions(wo);
+  switchTab('overview');
+  openModal('detailModal');
+}
+function renderDetailActions(wo) {
+  const el = document.getElementById('d-actions');
+  if (CFG.role==='viewer') { el.innerHTML='<span style="font-size:.75rem;color:var(--muted)">View only</span>'; return; }
+  let html = '';
+  if (CFG.role==='lead') {
+    if (wo.status!=='verified' && wo.status!=='issue') {
+      const nxt = STATUS_NEXT[wo.status];
+      if (nxt) html += `<button class="btn btn-primary btn-sm" onclick="advanceStatus('${wo.id}')">→ Move to ${STATUS_LABEL[nxt]}</button>`;
+    }
+    if (wo.status!=='issue') html += `<button class="btn btn-warn btn-sm" onclick="flagIssue('${wo.id}')">⚠ Flag Issue</button>`;
+    if (wo.status==='issue') html += `<button class="btn btn-success btn-sm" onclick="resolveIssue('${wo.id}')">✓ Resolve Issue</button>`;
+    if (wo.status==='verified') html += `<button class="btn btn-success btn-sm" onclick="openCloseWO('${wo.id}')">✅ Close & Archive</button>`;
+  }
+  if (CFG.role==='driver') {
+    html += `<button class="btn btn-primary btn-sm" onclick="openDriverModal('${wo.id}')">📦 Update Components</button>`;
+    if (wo.status==='staged') html += `<button class="btn btn-warn btn-sm" onclick="driverAdvance('${wo.id}','transit')">→ Mark In Transit</button>`;
+    if (wo.status==='transit') html += `<button class="btn btn-success btn-sm" onclick="driverAdvance('${wo.id}','verified')">✓ Mark Verified</button>`;
+  }
+  el.innerHTML = html || '<span style="font-size:.75rem;color:var(--muted)">No actions available</span>';
+}
+
+// ── TABS ───────────────────────────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.detail-tab').forEach((el,i)=>el.classList.toggle('active',['overview','components','audit'][i]===t));
+  document.querySelectorAll('.detail-section').forEach((el,i)=>el.classList.toggle('active',['overview','components','audit'][i]===t));
+  if (t==='components') renderCompTable();
+  if (t==='audit') renderAudit();
+}
+function renderCompTable() {
+  const wo = woById(activeDetailId); if (!wo) return;
+  const tbody = document.getElementById('comp-tbody');
+  tbody.innerHTML = (wo.components||[]).map(c=>{
+    const ea = c.movedPacks * c.upp;
+    const reqEa = c.reqPacks * c.upp;
+    const pct = c.reqPacks>0 ? Math.min(100,Math.round(c.movedPacks/c.reqPacks*100)) : 0;
+    const statColor = c.issueFlag ? 'var(--danger)' : pct>=100 ? 'var(--accent2)' : pct>0 ? 'var(--warn)' : 'var(--muted)';
+    const statText  = c.issueFlag ? '⚠ Issue' : pct>=100 ? '✓ Complete' : pct>0 ? 'In Progress' : 'Pending';
+    let actions = '';
+    if (CFG.role!=='viewer') {
+      actions = `<button class="btn-adv" onclick="openCompUpdate('${wo.id}','${c.id}')">Update</button>`;
+      if (!c.issueFlag) actions += ` <button class="btn-issue-sm" onclick="flagCompIssue('${wo.id}','${c.id}')">Issue</button>`;
+      else actions += ` <button class="btn-resolve" onclick="resolveCompIssue('${wo.id}','${c.id}')">Resolve</button>`;
+    }
+    return `<tr>
+      <td style="font-weight:600">${c.name}</td>
+      <td style="color:var(--muted)">${c.sku||'—'}</td>
+      <td>${c.packType}</td>
+      <td>${fmt(c.upp)}</td>
+      <td>${c.reqPacks}</td>
+      <td>${fmt(reqEa)}</td>
+      <td style="font-weight:600">${c.movedPacks}</td>
+      <td style="font-weight:600">${fmt(ea)}</td>
+      <td><span style="font-size:.72rem;font-weight:700;color:${statColor}">${statText}</span><br>
+        <div class="progress-bar" style="margin-top:3px;width:80px"><div class="progress-fill" style="width:${pct}%;background:${statColor}"></div></div>
+      </td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('');
+}
+function renderAudit() {
+  const wo = woById(activeDetailId); if (!wo) return;
+  const steps = [...(wo.audit||[])].reverse();
+  document.getElementById('audit-content').innerHTML = steps.length===0
+    ? '<p style="color:var(--muted);font-size:.78rem">No audit entries yet.</p>'
+    : steps.map(s=>{
+        const ico = s.type==='issue' ? 'iss' : 'done';
+        const em  = s.type==='issue' ? '⚠' : '✓';
+        return `<div class="audit-step">
+          <div class="audit-ico ${ico}">${em}</div>
+          <div class="audit-meta">
+            <div class="who">${s.who} — ${s.action}</div>
+            <div class="when">${ts(s.ts)}</div>
+            ${s.note ? `<div class="note">${s.note}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+}
+
+// ── STATUS ADVANCE ─────────────────────────────────────────────────────────
+function addAudit(wo, action, note='', type='done') {
+  if (!wo.audit) wo.audit=[];
+  wo.audit.push({ ts:Date.now(), who:CFG.user, action, note, type });
+}
+function advanceStatus(id) {
+  const wo = woById(id); if (!wo) return;
+  const nxt = STATUS_NEXT[wo.status]; if (!nxt) return;
+  wo.status = nxt;
+  addAudit(wo, `Status → ${STATUS_LABEL[nxt]}`);
+  save(); pushToPA({ action:'update_wo', wo }); render();
+  renderDetailActions(wo);
+  toast(`WO ${wo.wo} moved to ${STATUS_LABEL[nxt]}`,'ok');
+}
+function driverAdvance(id, nxt) {
+  const wo = woById(id); if (!wo) return;
+  wo.status = nxt;
+  addAudit(wo, `Status → ${STATUS_LABEL[nxt]}`);
+  save(); pushToPA({ action:'update_wo', wo }); render();
+  renderDetailActions(wo);
+  toast(`Marked ${STATUS_LABEL[nxt]}`,'ok');
+}
+function flagIssue(id) {
+  const wo = woById(id); if (!wo) return;
+  const note = prompt('Describe the issue:'); if (note===null) return;
+  wo.status = 'issue';
+  addAudit(wo, 'Issue Flagged', note, 'issue');
+  save(); pushToPA({ action:'update_wo', wo }); render();
+  renderDetailActions(wo);
+  toast('Issue flagged','err');
+}
+function resolveIssue(id) {
+  const wo = woById(id); if (!wo) return;
+  const note = prompt('Resolution notes:'); if (note===null) return;
+  wo.status = 'transit';
+  addAudit(wo, 'Issue Resolved → Back to In Transit', note);
+  save(); pushToPA({ action:'update_wo', wo }); render();
+  renderDetailActions(wo);
+  toast('Issue resolved','ok');
+}
+function flagCompIssue(wid, cid) {
+  const wo = woById(wid); if (!wo) return;
+  const c = wo.components.find(x=>x.id===cid); if (!c) return;
+  const note = prompt('Describe the component issue:'); if (note===null) return;
+  c.issueFlag = true; c.issueNote = note;
+  wo.status = 'issue';
+  addAudit(wo, `Issue: ${c.name}`, note, 'issue');
+  save(); render(); renderCompTable(); renderDetailActions(wo);
+  toast('Component issue flagged','err');
+}
+function resolveCompIssue(wid, cid) {
+  const wo = woById(wid); if (!wo) return;
+  const c = wo.components.find(x=>x.id===cid); if (!c) return;
+  c.issueFlag = false; c.issueNote = '';
+  const stillIssue = wo.components.some(x=>x.issueFlag);
+  if (!stillIssue && wo.status==='issue') wo.status='transit';
+  addAudit(wo, `Issue Resolved: ${c.name}`);
+  save(); render(); renderCompTable(); renderDetailActions(wo);
+  toast('Component issue resolved','ok');
+}
+
+// ── COMP UPDATE ────────────────────────────────────────────────────────────
+function openCompUpdate(wid, cid) {
+  const wo = woById(wid); if (!wo) return;
+  const c  = wo.components.find(x=>x.id===cid); if (!c) return;
+  const ea = c.movedPacks * c.upp;
+  document.getElementById('drv-title').textContent = 'Update: ' + c.name;
+  document.getElementById('drv-body').innerHTML = `
+    <div class="drv-comp-card">
+      <div class="drv-comp-name">${c.name}</div>
+      <div class="drv-comp-sub">${c.packType} · ${fmt(c.upp)} ea/pack · ${c.sku||'—'}</div>
+      <div style="font-size:.75rem;color:var(--muted);margin-bottom:10px">Required: ${c.reqPacks} ${c.packType}s (${fmt(c.reqPacks*c.upp)} ea)</div>
+      <div class="drv-qty-row">
+        <label style="font-size:.72rem;color:var(--muted);font-weight:600">Packs Moved:</label>
+        <input class="drv-qty-in" id="drv-packs" type="number" min="0" max="${c.reqPacks*2}" value="${c.movedPacks}">
+      </div>
+      <div style="font-size:.72rem;color:var(--muted)" id="drv-ea-preview">= ${fmt(ea)} eaches</div>
+    </div>
+    <div class="modal-foot" style="padding:0;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('driverModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCompUpdate('${wid}','${cid}')">Save</button>
+    </div>`;
+  document.getElementById('drv-packs').oninput = function() {
+    document.getElementById('drv-ea-preview').textContent = '= ' + fmt(this.value * c.upp) + ' eaches';
+  };
+  openModal('driverModal');
+}
+function saveCompUpdate(wid, cid) {
+  const wo = woById(wid); if (!wo) return;
+  const c  = wo.components.find(x=>x.id===cid); if (!c) return;
+  const packs = parseInt(document.getElementById('drv-packs').value)||0;
+  const prev = c.movedPacks;
+  c.movedPacks = packs;
+  addAudit(wo, `${c.name}: ${prev}→${packs} packs moved`);
+  save(); pushToPA({ action:'update_wo', wo }); render();
+  if (activeDetailId===wid) { renderCompTable(); renderDetailActions(wo); }
+  closeModal('driverModal');
+  toast(`${c.name} updated: ${packs} packs / ${fmt(packs*c.upp)} ea`,'ok');
+}
+function openDriverModal(wid) {
+  const wo = woById(wid); if (!wo) return;
+  document.getElementById('drv-title').textContent = 'Update Components — WO# ' + wo.wo;
+  document.getElementById('drv-body').innerHTML = (wo.components||[]).map(c=>{
+    return `<div class="drv-comp-card">
+      <div class="drv-comp-name">${c.name}</div>
+      <div class="drv-comp-sub">${c.packType} · ${fmt(c.upp)} ea/pack · Req: ${c.reqPacks} packs</div>
+      <div class="drv-qty-row">
+        <label style="font-size:.72rem;color:var(--muted);font-weight:600">Packs Moved:</label>
+        <input class="drv-qty-in" id="dp-${c.id}" type="number" min="0" value="${c.movedPacks}" oninput="document.getElementById('de-${c.id}').textContent='= '+Number(this.value*${c.upp}).toLocaleString()+' ea'">
+      </div>
+      <div style="font-size:.72rem;color:var(--muted)" id="de-${c.id}">= ${fmt(c.movedPacks*c.upp)} ea</div>
+    </div>`;
+  }).join('') + `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+    <button class="btn btn-ghost" onclick="closeModal('driverModal')">Cancel</button>
+    <button class="btn btn-primary" onclick="saveDriverAll('${wid}')">Save All</button>
+  </div>`;
+  openModal('driverModal');
+}
+function saveDriverAll(wid) {
+  const wo = woById(wid); if (!wo) return;
+  wo.components.forEach(c=>{
+    const inp = document.getElementById('dp-'+c.id);
+    if (inp) { const p = parseInt(inp.value)||0; if(p!==c.movedPacks){addAudit(wo,`${c.name}: ${c.movedPacks}→${p} packs`); c.movedPacks=p;} }
+  });
+  save(); pushToPA({ action:'update_wo', wo }); render();
+  if (activeDetailId===wid) { renderCompTable(); renderDetailActions(wo); }
+  closeModal('driverModal');
+  toast('Components updated','ok');
+}
+
+// ── NEW WO ─────────────────────────────────────────────────────────────────
+function openNewWO() {
+  document.getElementById('wo-modal-title').textContent = 'New Work Order';
+  document.getElementById('wm-wo').value='';
+  document.getElementById('wm-driver').value='';
+  document.getElementById('wm-notes').value='';
+  document.getElementById('wm-target').value='';
+  document.getElementById('wm-rate').value='';
+  document.getElementById('wm-product-custom').value='';
+  document.getElementById('wm-date').value = new Date().toISOString().slice(0,10);
+  const sel = document.getElementById('wm-product');
+  const products = [...new Set(LEGEND.map(l=>l.product))];
+  sel.innerHTML = '<option value="">— Select product —</option>' + products.map(p=>`<option value="${p}">${p}</option>`).join('');
+  document.getElementById('wm-comp-preview').innerHTML='';
+  openModal('woModal');
+}
+function onProductSelect() {
+  const p = document.getElementById('wm-product').value;
+  const comps = LEGEND.filter(l=>l.product===p);
+  if (!comps.length) { document.getElementById('wm-comp-preview').innerHTML=''; return; }
+  document.getElementById('wm-comp-preview').innerHTML = `<div class="comp-preview">
+    <div class="cp-hdr">Components from Legend (${comps.length})</div>
+    ${comps.map(c=>`<div class="cp-row"><span class="cp-lbl">${c.comp}</span><span class="cp-val">${c.req} ${c.packType}s · ${fmt(c.req*c.upp)} ea</span></div>`).join('')}
+  </div>`;
+}
+function saveWO() {
+  const wo_num = document.getElementById('wm-wo').value.trim();
+  const product = document.getElementById('wm-product').value || document.getElementById('wm-product-custom').value.trim();
+  if (!wo_num) { toast('WO number required','err'); return; }
+  if (!product) { toast('Product required','err'); return; }
+  const comps = LEGEND.filter(l=>l.product===product).map(l=>({
+    id:uid(), name:l.comp, sku:l.sku, packType:l.packType, upp:l.upp, reqPacks:l.req, movedPacks:0, notes:l.notes||''
+  }));
+  const wo = {
+    id:uid(), wo:wo_num, product, shift:document.getElementById('wm-shift').value,
+    driver:document.getElementById('wm-driver').value.trim(),
+    date:document.getElementById('wm-date').value,
+    target:parseInt(document.getElementById('wm-target').value)||0,
+    rate:parseInt(document.getElementById('wm-rate').value)||0,
+    notes:document.getElementById('wm-notes').value.trim(),
+    status:'picklist', created:Date.now(), components:comps,
+    audit:[{ ts:Date.now(), who:CFG.user, action:'WO Created', note:'', type:'done' }]
+  };
+  WOs.unshift(wo);
+  save(); pushToPA({ action:'create_wo', wo }); render();
+  closeModal('woModal');
+  toast('WO ' + wo_num + ' created','ok');
+}
+
+// ── LEGEND ─────────────────────────────────────────────────────────────────
+function calcLgTotal() {
+  const upp = parseFloat(document.getElementById('lg-upp').value)||0;
+  const req = parseFloat(document.getElementById('lg-req').value)||0;
+  document.getElementById('lg-total').value = upp&&req ? fmt(upp*req) : '';
+}
+function addLegendItem() {
+  const product = document.getElementById('lg-product').value.trim();
+  const comp    = document.getElementById('lg-comp').value.trim();
+  const sku     = document.getElementById('lg-sku').value.trim();
+  const packType= document.getElementById('lg-packtype').value;
+  const upp     = parseInt(document.getElementById('lg-upp').value)||0;
+  const req     = parseInt(document.getElementById('lg-req').value)||0;
+  const notes   = document.getElementById('lg-notes').value.trim();
+  if (!product||!comp||!upp||!req) { toast('Fill in all required fields','err'); return; }
+  LEGEND.push({ id:lg(), product, comp, sku, packType, upp, req, notes });
+  save();
+  renderLegendTable();
+  document.getElementById('lg-comp').value='';
+  document.getElementById('lg-sku').value='';
+  document.getElementById('lg-upp').value='';
+  document.getElementById('lg-req').value='';
+  document.getElementById('lg-total').value='';
+  document.getElementById('lg-notes').value='';
+  toast('Added to Legend','ok');
+}
+function deleteLegendItem(id) {
+  if (!confirm('Remove this component from the Legend?')) return;
+  LEGEND = LEGEND.filter(l=>l.id!==id);
+  save(); renderLegendTable();
+}
+function openLegend() {
+  renderLegendTable();
+  const products = [...new Set(LEGEND.map(l=>l.product))];
+  document.getElementById('lg-product-list').innerHTML = products.map(p=>`<option value="${p}">`).join('');
+  openModal('legendModal');
+}
+function renderLegendTable() {
+  const tbody = document.getElementById('legend-tbody');
+  if (LEGEND.length===0) { tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">No items in Legend yet. Add your first product above.</td></tr>'; return; }
+  const byProduct = {};
+  LEGEND.forEach(l=>{ if(!byProduct[l.product]) byProduct[l.product]=[]; byProduct[l.product].push(l); });
+  tbody.innerHTML = Object.entries(byProduct).map(([p,items])=>
+    `<tr><td colspan="9" class="lg-group">${p}</td></tr>` +
+    items.map(l=>`<tr>
+      <td></td><td>${l.comp}</td><td style="color:var(--muted)">${l.sku||'—'}</td>
+      <td>${l.packType}</td><td>${fmt(l.upp)}</td><td>${l.req}</td>
+      <td style="color:var(--accent2);font-weight:600">${fmt(l.upp*l.req)}</td>
+      <td style="color:var(--muted);font-size:.7rem">${l.notes||'—'}</td>
+      <td><button class="btn-issue-sm" onclick="deleteLegendItem('${l.id}')">✕</button></td>
+    </tr>`).join('')
+  ).join('');
+}
+
+// ── CLOSE / ARCHIVE WO ─────────────────────────────────────────────────────
+function openCloseWO(id) {
+  const wo = woById(id); if (!wo) return;
+  activeCloseId = id;
+  const pct = compPct(wo);
+  document.getElementById('close-summary').innerHTML = `
+    <div class="irow"><span class="ilbl">WO#</span><span class="ival">${wo.wo}</span></div>
+    <div class="irow"><span class="ilbl">Product</span><span class="ival">${wo.product}</span></div>
+    <div class="irow"><span class="ilbl">Driver</span><span class="ival">${wo.driver||'—'}</span></div>
+    <div class="irow"><span class="ilbl">Completion</span><span class="ival" style="color:${progressColor(pct)}">${pct}%</span></div>
+    <div class="irow"><span class="ilbl">Components</span><span class="ival">${(wo.components||[]).length} items</span></div>`;
+  document.getElementById('close-notes').value='';
+  closeModal('detailModal');
+  openModal('closeWOModal');
+}
+function confirmCloseWO() {
+  const wo = woById(activeCloseId); if (!wo) return;
+  const notes = document.getElementById('close-notes').value.trim();
+  addAudit(wo, 'WO Closed & Archived', notes);
+  wo.status = 'closed';
+  wo.closedAt = Date.now();
+  ARCHIVED.unshift(wo);
+  WOs = WOs.filter(w=>w.id!==wo.id);
+  save(); pushToPA({ action:'archive_wo', wo }); render();
+  closeModal('closeWOModal');
+  toast('WO ' + wo.wo + ' archived','ok');
+}
+function openArchive() {
+  const el = document.getElementById('archive-list');
+  if (ARCHIVED.length===0) { el.innerHTML='<p style="color:var(--muted);font-size:.78rem;text-align:center;padding:20px">No archived work orders yet.</p>'; openModal('archiveModal'); return; }
+  el.innerHTML = `<div class="arch-list">${ARCHIVED.map(wo=>`
+    <div class="arch-item">
+      <div><div class="aw">WO# ${wo.wo} · ${wo.product}</div><div class="am">${wo.driver||'—'} · ${wo.shift} Shift · ${wo.date||''}</div></div>
+      <div style="text-align:right"><span class="badge badge-closed">Closed</span><div class="am" style="margin-top:3px">${ts(wo.closedAt||wo.created)}</div></div>
+    </div>`).join('')}</div>`;
+  openModal('archiveModal');
+}
+
+// ── SETTINGS ───────────────────────────────────────────────────────────────
+function openSettings() {
+  document.getElementById('set-user').value = CFG.user;
+  document.getElementById('set-role').value = CFG.role;
+  document.getElementById('set-sp-status').textContent = spOnline
+    ? '✓ Connected · last synced ' + ts(spLastSyncTs)
+    : '⚠ Offline — using local cache';
+  document.getElementById('set-sp-status').style.color = spOnline ? 'var(--accent2)' : 'var(--danger)';
+  openModal('settingsModal');
+}
+function saveSettings() {
+  CFG.user = document.getElementById('set-user').value.trim() || CFG.user;
+  CFG.role = document.getElementById('set-role').value;
+  save(); updateSyncUI();
+  document.getElementById('userBadge').textContent = CFG.user + ' · ' + CFG.role;
+  if (CFG.role!=='lead') document.getElementById('btnNewWO').style.display='none';
+  else document.getElementById('btnNewWO').style.display='';
+  closeModal('settingsModal');
+  toast('Settings saved','ok');
+}
+function resetApp() {
+  if (!confirm('Reset ALL data? This cannot be undone.')) return;
+  localStorage.clear(); location.reload();
+}
+
+// ── EXPORT CSV ─────────────────────────────────────────────────────────────
+function exportCSV() {
+  const rows = [['WO#','Product','Shift','Driver','Date','Status','Target Ea','Rate/hr','Component','SKU','Pack Type','Ea/Pack','Req Packs','Moved Packs','Moved Ea','Notes']];
+  WOs.concat(ARCHIVED).forEach(wo=>{
+    (wo.components||[]).forEach(c=>{
+      rows.push([wo.wo,wo.product,wo.shift,wo.driver||'',wo.date||'',wo.status,wo.target,wo.rate,c.name,c.sku||'',c.packType,c.upp,c.reqPacks,c.movedPacks,c.movedPacks*c.upp,c.notes||'']);
+    });
+  });
+  const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'MV1_MV2_Tracker_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  toast('CSV exported','ok');
+}
+
+// ── MODAL HELPERS ──────────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',function(e){ if(e.target===this) this.classList.remove('open'); }));
+
+// ── TOAST ──────────────────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type==='ok'?'ok':type==='err'?'err':'info');
+  el.innerHTML = (type==='ok'?'✓':type==='err'?'⚠':'ℹ') + ' ' + msg;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+// ── PASTE UPDATE ───────────────────────────────────────────────────────────
+function openPasteModal() {
+  if (CFG.role !== 'lead') { toast('Only Lead / Supervisor can import','err'); return; }
+  document.getElementById('paste-area').value = '';
+  document.getElementById('paste-preview').textContent = '';
+  openModal('pasteModal');
+}
+
+function processPaste() {
+  const raw = document.getElementById('paste-area').value.trim();
+  if (!raw) { toast('Nothing pasted — copy rows from Excel first','err'); return; }
+
+  const lines = raw.split('\n').map(l => l.trimEnd());
+  if (lines.length < 2) { toast('Need at least a header row + 1 data row','err'); return; }
+
+  // Parse header row — find column indices
+  const headers = lines[0].split('\t').map(h => h.trim());
+  const col = name => headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+
+  const iWO    = col('WO#');
+  const iDesc  = col('Description');
+  const iShift = col('Shift');
+  const iRate  = col('Rate');
+  const iPlan  = col('PlanQty');
+  const iDate  = col('Start Date');
+  const iLine  = col('Line');
+  const iWC    = col('Work Center');
+  const iCust  = col('Cust');
+  const iSO    = col('SO#');
+  const iNotes = col('Work Order Notes');
+
+  if (iWO === -1 || iDesc === -1) {
+    toast('Could not find WO# or Description columns — make sure to copy the header row too','err');
+    return;
+  }
+
+  let added = 0, updated = 0, skipped = 0;
+
+  lines.slice(1).forEach(line => {
+    if (!line.trim()) return;
+    const cols = line.split('\t');
+    const woRaw = (cols[iWO] || '').trim();
+    if (!woRaw) { skipped++; return; }
+
+    // Strip leading W0
+    const wo = woRaw.startsWith('W0') ? woRaw.slice(2) : woRaw;
+    const product = (cols[iDesc] || '').trim();
+    if (!product) { skipped++; return; }
+
+    // Shift normalize
+    const shiftRaw = parseFloat(cols[iShift] || '1');
+    let shift = '1st';
+    if (shiftRaw >= 2 && shiftRaw < 3) shift = '2nd';
+    else if (shiftRaw >= 3) shift = '3rd';
+
+    const rate   = parseInt(cols[iRate]  || '0') || 0;
+    const target = parseInt(cols[iPlan]  || '0') || 0;
+    const dateStr = iDate >= 0 ? (cols[iDate] || '').trim() : '';
+
+    const noteParts = [
+      iLine  >= 0 && cols[iLine]  ? `Line ${cols[iLine].trim()}`    : '',
+      iWC    >= 0 && cols[iWC]    ? `WC: ${cols[iWC].trim()}`       : '',
+      iCust  >= 0 && cols[iCust]  ? `Cust: ${cols[iCust].trim()}`   : '',
+      iSO    >= 0 && cols[iSO]    ? `SO#: ${cols[iSO].trim()}`      : '',
+      iNotes >= 0 && cols[iNotes] ? cols[iNotes].trim()              : '',
+    ].filter(Boolean).join(' · ');
+
+    // Check if WO already exists
+    const existing = WOs.find(w => w.wo === wo);
+
+    if (existing) {
+      // UPDATE — only safe fields, never touch status/components/audit
+      const changed = [];
+      if (existing.product !== product) { existing.product = product; changed.push('product'); }
+      if (existing.shift   !== shift)   { existing.shift   = shift;   changed.push('shift'); }
+      if (existing.rate    !== rate && rate > 0)     { existing.rate   = rate;   changed.push('rate'); }
+      if (existing.target  !== target && target > 0) { existing.target = target; changed.push('target'); }
+      if (dateStr && existing.date !== dateStr) { existing.date = dateStr; changed.push('date'); }
+      if (noteParts && existing.notes !== noteParts) { existing.notes = noteParts; changed.push('notes'); }
+      if (changed.length > 0) {
+        addAudit(existing, `Schedule Update (${changed.join(', ')})`, 'Pasted from schedule', 'done');
+        updated++;
+      } else {
+        skipped++;
+      }
+    } else {
+      // ADD NEW
+      const legendComps = LEGEND.filter(l => l.product.toLowerCase() === product.toLowerCase());
+      const newWO = {
+        id: uid(), wo, product, shift, driver: '', date: dateStr,
+        target, rate, notes: noteParts, status: 'picklist',
+        created: Date.now(),
+        components: legendComps.map(l => ({
+          id: uid(), name: l.comp, sku: l.sku, packType: l.packType,
+          upp: l.upp, reqPacks: l.req, movedPacks: 0, notes: l.notes || ''
+        })),
+        audit: [{ ts: Date.now(), who: CFG.user, action: 'WO Added via Paste', note: '', type: 'done' }]
+      };
+      WOs.push(newWO);
+      added++;
+    }
+  });
+
+  save(); render(); closeModal('pasteModal');
+
+  let msg = [];
+  if (added)   msg.push(`${added} added`);
+  if (updated) msg.push(`${updated} updated`);
+  if (skipped) msg.push(`${skipped} skipped`);
+  toast(msg.join(' · ') || 'Nothing changed', added||updated ? 'ok' : 'info');
+}
+
+// ── IMPORT SCHEDULE ────────────────────────────────────────────────────────
+function triggerImport() {
+  if (CFG.role !== 'lead') { toast('Only Lead / Supervisor can import','err'); return; }
+  document.getElementById('importFile').value = '';
+  document.getElementById('importFile').click();
+}
+
+function importSchedule(input) {
+  const file = input.files[0];
+  if (!file) return;
+  toast('Reading schedule file…','info');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+
+      // Use Sheet1 — master WO list
+      const sheetName = workbook.SheetNames.includes('Sheet1') ? 'Sheet1' : workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+      let added = 0, skipped = 0, dupes = 0;
+      const existingWOs = new Set(WOs.map(w => w.wo));
+      const existingArchived = new Set(ARCHIVED.map(w => w.wo));
+
+      rows.forEach(row => {
+        // WO# column — strip leading W0 → "W0100135408" becomes "100135408"
+        let woRaw = String(row['WO#'] || '').trim();
+        if (!woRaw || woRaw === '') { skipped++; return; }
+        const wo = woRaw.startsWith('W0') ? woRaw.slice(2) : woRaw;
+
+        // Skip if already in tracker or archived
+        if (existingWOs.has(wo) || existingArchived.has(wo)) { dupes++; return; }
+
+        // Description
+        const product = String(row['Description'] || '').trim();
+        if (!product) { skipped++; return; }
+
+        // Shift — normalize to 1st / 2nd / 3rd
+        const shiftRaw = row['Shift'];
+        let shift = '1st';
+        const shiftNum = parseFloat(shiftRaw);
+        if (shiftNum >= 2 && shiftNum < 3) shift = '2nd';
+        else if (shiftNum >= 3) shift = '3rd';
+
+        // Start Date
+        let dateStr = '';
+        const sd = row['Start Date'];
+        if (sd instanceof Date) {
+          dateStr = sd.toISOString().slice(0, 10);
+        } else if (typeof sd === 'string' && sd.trim()) {
+          dateStr = sd.trim();
+        }
+
+        // Rate and target
+        const rate   = parseInt(row['Rate'])    || 0;
+        const target = parseInt(row['PlanQty']) || 0;
+
+        // Line and work center as notes
+        const line   = row['Line']        || '';
+        const wc     = row['Work Center'] || '';
+        const cust   = row['Cust']        || '';
+        const soNum  = row['SO#']         || '';
+        const woNotes = String(row['Work Order Notes'] || '').trim();
+        const notes  = [
+          line   ? `Line ${line}` : '',
+          wc     ? `WC: ${wc}`   : '',
+          cust   ? `Cust: ${cust}` : '',
+          soNum  ? `SO#: ${soNum}` : '',
+          woNotes || ''
+        ].filter(Boolean).join(' · ');
+
+        // Build WO object — no components (legend auto-load or add manually)
+        const newWO = {
+          id: uid(),
+          wo,
+          product,
+          shift,
+          driver: '',
+          date: dateStr,
+          target,
+          rate,
+          notes,
+          status: 'picklist',
+          created: Date.now(),
+          components: [],
+          audit: [{ ts: Date.now(), who: CFG.user, action: 'WO Imported from Schedule', note: `Source: ${file.name}`, type: 'done' }]
+        };
+
+        // Auto-load components from Legend if product matches
+        const legendComps = LEGEND.filter(l => l.product.toLowerCase() === product.toLowerCase());
+        if (legendComps.length > 0) {
+          newWO.components = legendComps.map(l => ({
+            id: uid(), name: l.comp, sku: l.sku, packType: l.packType,
+            upp: l.upp, reqPacks: l.req, movedPacks: 0, notes: l.notes || ''
+          }));
+        }
+
+        WOs.push(newWO);
+        existingWOs.add(wo);
+        added++;
+      });
+
+      save();
+      render();
+
+      // Summary toast
+      let msg = `Imported ${added} WO${added!==1?'s':''}`;
+      if (dupes > 0)    msg += ` · ${dupes} already in tracker`;
+      if (skipped > 0)  msg += ` · ${skipped} skipped (no WO#)`;
+      toast(msg, added > 0 ? 'ok' : 'info');
+
+    } catch(err) {
+      console.error(err);
+      toast('Import failed — check file format','err');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── PKL IMPORT (Sage X3 WOMFGSTC) ─────────────────────────────────────────
+let pklParsed = null; // holds { wo, product, target, startDate, customer, components[] }
+
+function openPklModal() {
+  document.getElementById('pkl-input').value = '';
+  document.getElementById('pkl-preview').style.display = 'none';
+  document.getElementById('pkl-import-btn').style.display = 'none';
+  pklParsed = null;
+  openModal('pklModal');
+}
+
+function parsePKL() {
+  const raw = document.getElementById('pkl-input').value;
+  if (!raw.trim()) { toast('Paste the PKL text first','err'); return; }
+
+  try {
+    pklParsed = extractPKL(raw);
+  } catch(e) {
+    toast('Could not parse PKL — check the pasted text','err');
+    console.error(e);
+    return;
+  }
+
+  if (!pklParsed.wo) { toast('No Work Order number found in text','err'); return; }
+  if (pklParsed.components.length === 0) { toast('No components found in PKL','err'); return; }
+
+  // Render preview header
+  document.getElementById('pkl-preview-header').innerHTML = `
+    <div class="irow"><span class="ilbl">Work Order</span><span class="ival">${pklParsed.wo}</span></div>
+    <div class="irow"><span class="ilbl">Product</span><span class="ival">${pklParsed.product}</span></div>
+    <div class="irow"><span class="ilbl">Planned Qty</span><span class="ival">${fmt(pklParsed.target)} EA</span></div>
+    <div class="irow"><span class="ilbl">Start Date</span><span class="ival">${pklParsed.startDate || '—'}</span></div>
+    <div class="irow"><span class="ilbl">Components Found</span><span class="ival">${pklParsed.components.length}</span></div>`;
+
+  // Render component rows
+  document.getElementById('pkl-preview-tbody').innerHTML = pklParsed.components.map(c => {
+    const shortage = c.shortage > 0
+      ? `<span style="color:var(--danger);font-weight:700">⚠ ${fmt(c.shortage)}</span>`
+      : `<span style="color:var(--accent2)">✓ OK</span>`;
+    return `<tr>
+      <td style="font-family:monospace;font-size:.7rem">${c.sku}</td>
+      <td style="font-weight:600">${c.name}</td>
+      <td style="font-weight:700">${fmt(c.reqQty)}</td>
+      <td>${c.uom}</td>
+      <td>${shortage}</td>
+    </tr>`;
+  }).join('');
+
+  // Check if WO already exists in tracker
+  const woNum = pklParsed.wo.replace(/^W0/i,'');
+  const existing = WOs.find(w => w.wo === woNum || w.wo === pklParsed.wo);
+  const matchBox = document.getElementById('pkl-match-status');
+
+  if (existing) {
+    matchBox.style.background = 'rgba(61,142,240,.1)';
+    matchBox.style.border = '1px solid rgba(61,142,240,.3)';
+    matchBox.innerHTML = `<span style="color:var(--accent);font-weight:700">✓ WO ${woNum} found in tracker</span><br>
+      <span style="font-size:.7rem;color:var(--muted)">Components will be <strong>merged</strong> into existing WO. Already-tracked components update required qty; new ones are added. Move counts are preserved.</span>`;
+  } else {
+    matchBox.style.background = 'rgba(74,240,160,.07)';
+    matchBox.style.border = '1px solid rgba(74,240,160,.25)';
+    matchBox.innerHTML = `<span style="color:var(--accent2);font-weight:700">+ WO ${woNum} not in tracker — will create new WO</span><br>
+      <span style="font-size:.7rem;color:var(--muted)">A new Work Order will be created in Pick List status with all components pre-loaded from this PKL.</span>`;
+  }
+
+  document.getElementById('pkl-preview').style.display = 'block';
+  document.getElementById('pkl-import-btn').style.display = '';
+}
+
+function extractPKL(raw) {
+  const lines = raw.split('\n').map(l => l.trim());
+  const result = { wo:'', product:'', target:0, startDate:'', customer:'', components:[] };
+
+  // ── WO Number ──────────────────────────────────────────────────────────────
+  // Format: MFGNUM   Work order   W0100135401
+  const woLine = lines.find(l => l.startsWith('MFGNUM'));
+  if (woLine) {
+    const parts = woLine.split(/\t+/);
+    const raw = (parts[parts.length-1]||'').trim();
+    result.wo = raw.startsWith('W0') ? raw.slice(2) : raw;
+  }
+
+  // ── Product / Description ──────────────────────────────────────────────────
+  // Found in WR1STC1 products section: first data row under headers has col index 1 = ITMREF, 2 = ITMDES1
+  // We look for a line starting with "0\t" (first product row, UPDFLG=0)
+  const prodLine = lines.find(l => /^0\t/.test(l));
+  if (prodLine) {
+    const cols = prodLine.split('\t');
+    // cols[1]=ITMREF (product SKU), cols[2]=ITMDES1 (description)
+    result.product = (cols[2]||cols[1]||'').trim().replace(/^\s+/, '');
+  }
+
+  // ── Planned Quantity ───────────────────────────────────────────────────────
+  // MFGEXTQTY   Planned quantity   37980
+  const qtyLine = lines.find(l => l.startsWith('MFGEXTQTY') && l.includes('Planned quantity'));
+  if (qtyLine) {
+    const parts = qtyLine.split(/\t+/);
+    result.target = parseInt(parts[parts.length-1]) || 0;
+  }
+
+  // ── Start Date ─────────────────────────────────────────────────────────────
+  // STRDAT   Start date   7/8/2026
+  const dateLine = lines.find(l => l.startsWith('STRDAT'));
+  if (dateLine) {
+    const parts = dateLine.split(/\t+/);
+    const raw = (parts[parts.length-1]||'').trim();
+    // Convert M/D/YYYY → YYYY-MM-DD
+    const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) result.startDate = `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+    else result.startDate = raw;
+  }
+
+  // ── Components (WR1STC2 section) ──────────────────────────────────────────
+  // Header row contains "Component\tDescription 1\tRequirement qty.\t..."
+  // Data rows follow immediately after — tab-delimited, first col = SKU/ITMREF
+  let inCompSection = false;
+  let compHeaders = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Detect the component header row
+    if (line.startsWith('ITMREF\t') && line.includes('RETQTY')) {
+      inCompSection = false; // next line is human-readable header
+      continue;
+    }
+    if (line.startsWith('Component\t') && line.includes('Requirement qty')) {
+      compHeaders = line.split('\t');
+      inCompSection = true;
+      continue;
+    }
+    // Stop at next section marker
+    if (inCompSection && line.startsWith('---')) { inCompSection = false; break; }
+    if (inCompSection && line.startsWith('WR1STC')) { inCompSection = false; break; }
+
+    if (!inCompSection) continue;
+    if (!line || line.startsWith('SCDMOD') || line.startsWith('ITMREF')) continue;
+
+    const cols = line.split('\t');
+    const sku  = (cols[0]||'').trim();
+    if (!sku) continue;
+
+    const name    = (cols[1]||sku).trim();
+    const retqty  = parseFloat(cols[2]||0) || 0; // Requirement qty
+    const allqty  = parseFloat(cols[3]||0) || 0; // Allocated qty
+    const shtqty  = parseFloat(cols[4]||0) || 0; // Shortage
+    const uom     = (cols[9]||'EA').trim();       // STU column
+
+    if (!sku || retqty === 0) continue;
+
+    result.components.push({
+      sku,
+      name,
+      reqQty:   Math.ceil(retqty),
+      allocQty: Math.ceil(allqty),
+      shortage: Math.ceil(shtqty),
+      uom
+    });
+  }
+
+  return result;
+}
+
+function importPKL() {
+  if (!pklParsed || !pklParsed.wo) { toast('Parse the PKL first','err'); return; }
+
+  const woNum = pklParsed.wo.replace(/^W0/i,'').trim();
+  const existing = WOs.find(w => w.wo === woNum || w.wo === pklParsed.wo);
+
+  if (existing) {
+    // MERGE: update existing WO components
+    let added = 0, updated = 0;
+    pklParsed.components.forEach(pc => {
+      const match = existing.components.find(c =>
+        c.sku === pc.sku ||
+        c.name.toLowerCase() === pc.name.toLowerCase()
+      );
+      if (match) {
+        // Update required qty (eaches); derive packs from existing upp or default 1
+        const upp = match.upp || 1;
+        match.reqPacks = Math.ceil(pc.reqQty / upp);
+        updated++;
+      } else {
+        // Add new component — default upp=1 (eaches), clerk can edit later
+        existing.components.push({
+          id: uid(),
+          name:     pc.name,
+          sku:      pc.sku,
+          packType: pc.uom === 'LB' ? 'Pallet' : 'EA',
+          upp:      1,
+          reqPacks: pc.reqQty,
+          movedPacks: 0,
+          notes:    pc.shortage > 0 ? `⚠ Shortage: ${fmt(pc.shortage)} EA` : ''
+        });
+        added++;
+      }
+    });
+    addAudit(existing, 'PKL Imported', `${updated} components updated · ${added} added from Sage X3 PKL`);
+    save(); render();
+    closeModal('pklModal');
+    toast(`WO ${woNum} updated — ${updated} components refreshed · ${added} added`, 'ok');
+
+  } else {
+    // CREATE new WO from PKL
+    const comps = pklParsed.components.map(pc => ({
+      id: uid(),
+      name:      pc.name,
+      sku:       pc.sku,
+      packType:  pc.uom === 'LB' ? 'Pallet' : 'EA',
+      upp:       1,
+      reqPacks:  pc.reqQty,
+      movedPacks: 0,
+      notes:     pc.shortage > 0 ? `⚠ Shortage: ${fmt(pc.shortage)} EA` : ''
+    }));
+
+    const newWO = {
+      id:       uid(),
+      wo:       woNum,
+      product:  pklParsed.product,
+      shift:    '1st',
+      driver:   '',
+      date:     pklParsed.startDate || '',
+      target:   pklParsed.target,
+      rate:     0,
+      notes:    `Imported from Sage X3 PKL`,
+      status:   'picklist',
+      created:  Date.now(),
+      components: comps,
+      audit: [{ ts: Date.now(), who: CFG.user, action: 'WO Created from PKL', note: `${comps.length} components loaded from Sage X3 WOMFGSTC`, type: 'done' }]
+    };
+
+    WOs.push(newWO);
+    save(); render();
+    closeModal('pklModal');
+    toast(`WO ${woNum} created — ${comps.length} components loaded from PKL`, 'ok');
+  }
+
+  pklParsed = null;
+}
+
+// ── BOOT ───────────────────────────────────────────────────────────────────
+load();
+if (CFG.user) bootApp();
+</script>
+</body>
+</html>
